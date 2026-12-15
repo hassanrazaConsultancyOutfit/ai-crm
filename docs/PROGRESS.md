@@ -20,8 +20,4 @@
 
 ## Next step
 
-Publish the `main` base and `phase/0-repo-setup` branch, then open the Phase 0 pull request. Once the reviewed change lands on `main`, tag the merge commit `v0.0-phase0` and start Phase 1 from that commit.
-
-## Known issues
-
-GitHub reports `READ` access for the available CLI credentials. Publishing the initial base and opening the phase pull request require a session with repository write access.
+Review the Phase 0 pull request in `hassanrazaConsultancyOutfit/ai-crm`. Once the reviewed change lands on `main`, tag the merge commit `v0.0-phase0` and start Phase 1 from that commit.
