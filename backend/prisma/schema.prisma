@@ -1,0 +1,217 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  SALES_REP
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum DealStage {
+  NEW_OPPORTUNITY
+  IN_DISCUSSION
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum TaskStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String
+  email        String             @unique
+  passwordHash String
+  role         UserRole           @default(SALES_REP)
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+  leads        Lead[]
+  deals        Deal[]
+  stageChanges DealStageHistory[]
+  tasks        Task[]
+  activities   Activity[]
+}
+
+model Company {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  website    String?
+  industry   String?
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  contacts   Contact[]
+  leads      Lead[]
+  deals      Deal[]
+
+  @@index([name])
+}
+
+model Contact {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  email      String?
+  phone      String?
+  companyId  String?   @db.Uuid
+  company    Company?  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  leads      Lead[]
+  deals      Deal[]
+  tasks      Task[]
+
+  @@index([companyId])
+  @@index([name])
+  @@index([email])
+}
+
+model Lead {
+  id         String       @id @default(uuid()) @db.Uuid
+  name       String
+  email      String?
+  phone      String?
+  source     LeadSource
+  status     LeadStatus   @default(NEW)
+  priority   LeadPriority @default(MEDIUM)
+  notes      String?
+  ownerId    String       @db.Uuid
+  companyId  String?      @db.Uuid
+  contactId  String?      @db.Uuid
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  company    Company?     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  contact    Contact?     @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  deals      Deal[]
+  tasks      Task[]
+  activities Activity[]
+  archivedAt DateTime?    @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([source])
+  @@index([ownerId])
+  @@index([email])
+  @@index([name])
+  @@index([companyId])
+  @@index([contactId])
+}
+
+model Deal {
+  id                String             @id @default(uuid()) @db.Uuid
+  title             String
+  estimatedValue    Decimal            @db.Decimal(14, 2)
+  expectedCloseDate DateTime           @db.Date
+  stage             DealStage          @default(NEW_OPPORTUNITY)
+  wonAt             DateTime?          @db.Timestamptz(3)
+  leadId            String             @db.Uuid
+  ownerId           String             @db.Uuid
+  companyId         String?            @db.Uuid
+  contactId         String?            @db.Uuid
+  lead              Lead               @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  owner             User               @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  company           Company?           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  contact           Contact?           @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  stageHistory      DealStageHistory[]
+  tasks             Task[]
+  activities        Activity[]
+  archivedAt        DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@index([stage])
+  @@index([ownerId])
+  @@index([leadId])
+  @@index([companyId])
+  @@index([contactId])
+  @@index([wonAt])
+}
+
+model DealStageHistory {
+  id          String    @id @default(uuid()) @db.Uuid
+  dealId      String    @db.Uuid
+  changedById String    @db.Uuid
+  fromStage   DealStage
+  toStage     DealStage
+  changedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  deal        Deal      @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  changedBy   User      @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([dealId, changedAt])
+  @@index([changedById])
+}
+
+model Task {
+  id          String     @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  dueDate     DateTime   @db.Timestamptz(3)
+  status      TaskStatus @default(PENDING)
+  assigneeId  String     @db.Uuid
+  leadId      String?    @db.Uuid
+  contactId   String?    @db.Uuid
+  dealId      String?    @db.Uuid
+  assignee    User       @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+  lead        Lead?      @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  contact     Contact?   @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  deal        Deal?      @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  archivedAt  DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([dueDate])
+  @@index([status])
+  @@index([assigneeId])
+  @@index([leadId])
+  @@index([contactId])
+  @@index([dealId])
+}
+
+model Activity {
+  id        String   @id @default(uuid()) @db.Uuid
+  note      String
+  authorId  String   @db.Uuid
+  leadId    String?  @db.Uuid
+  dealId    String?  @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([leadId, createdAt])
+  @@index([dealId, createdAt])
+  @@index([authorId])
+}
