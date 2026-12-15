@@ -2,8 +2,8 @@
 
 ## Phase checklist
 
-- [ ] 0. Repository setup. Structure and documentation prepared. GitHub review pending.
-- [ ] 1. Backend and Neon database
+- [x] 0. Repository setup. Reviewed, merged, and tagged `v0.0-phase0`.
+- [ ] 1. Backend and Neon database. Implementation prepared for pull request review.
 - [ ] 2. Authentication and users
 - [ ] 3. Leads
 - [ ] 4. Companies and contacts
@@ -20,4 +20,10 @@
 
 ## Next step
 
-Review the Phase 0 pull request in `hassanrazaConsultancyOutfit/ai-crm`. Once the reviewed change lands on `main`, tag the merge commit `v0.0-phase0` and start Phase 1 from that commit.
+Review the Phase 1 pull request. After it merges, tag the reviewed commit `v0.1-phase1` and begin Phase 2 from `main`.
+
+## Verification
+
+The initial migration applied on disposable local PostgreSQL. A second deployment had no pending migrations. Two seed runs produced one admin, two representatives, and two each of companies, contacts, leads, deals, and tasks. PostgreSQL rejected invalid task and activity references, a deal with a nonexistent lead, and a negative deal value.
+
+Live Neon verification requires a development branch and its connection strings in `backend/.env`. The README documents how to configure them.

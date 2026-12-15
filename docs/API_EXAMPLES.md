@@ -1,3 +1,28 @@
 # API examples
 
-Add verified request and response examples as endpoints are introduced. Phase 1 will include `/health` and Swagger at `/api/docs`.
+Swagger is available at `/api/docs`. The OpenAPI JSON is available at `/api/docs-json`.
+
+## Check API liveness
+
+```http
+GET /health
+```
+
+The response is `200 OK` with `{"status":"ok"}`.
+
+## Error envelope
+
+An unknown route returns `404 Not Found` with this body:
+
+```json
+{
+  "error": {
+    "statusCode": 404,
+    "code": "NOT_FOUND",
+    "message": "Cannot GET /missing",
+    "details": []
+  }
+}
+```
+
+Validation errors list individual messages in `details`. Server errors return a generic message.
